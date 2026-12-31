@@ -6,6 +6,6 @@ export class KeyGestureState {
   /** Set to true after a successful toggle to ignore further pointer moves
    *  until the modifiers are released and re-armed. */
   done = false;
-  /** Fixed cancellation deadline, armed when the modifier gesture starts. */
-  resetTimeout: ReturnType<typeof setTimeout> | null = null;
+  // Timer désactivé temporairement ; le reset au focus reste actif.
+  // resetTimeout: ReturnType<typeof setTimeout> | null = null;
 }

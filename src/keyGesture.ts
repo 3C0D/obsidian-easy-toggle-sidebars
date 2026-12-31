@@ -1,38 +1,40 @@
 import type EasytoggleSidebar from './main.ts';
-import { UI_CONSTANTS } from './constants/index.ts';
+// import { UI_CONSTANTS } from './constants/index.ts';
 import { areModifiersExactMatch } from './utils/modifierUtils.ts';
 
 const MODIFIER_KEYS = new Set(['Control', 'Alt', 'Shift', 'Meta', 'AltGraph']);
 
+/*
 export function clearKeyGestureTimeout(plugin: EasytoggleSidebar): void {
   if (plugin.keyGesture.resetTimeout !== null) {
     clearTimeout(plugin.keyGesture.resetTimeout);
     plugin.keyGesture.resetTimeout = null;
   }
 }
+*/
 
 export function resetKeyGesture(plugin: EasytoggleSidebar): void {
-  clearKeyGestureTimeout(plugin);
+  // clearKeyGestureTimeout(plugin);
   plugin.keyGesture.armed = false;
   plugin.keyGesture.isTracking = false;
   plugin.keyGesture.done = false;
 }
 
 export function completeKeyGesture(plugin: EasytoggleSidebar): void {
-  clearKeyGestureTimeout(plugin);
+  // clearKeyGestureTimeout(plugin);
   plugin.keyGesture.done = true;
   plugin.keyGesture.isTracking = false;
 }
 
 function armKeyGesture(plugin: EasytoggleSidebar): void {
   if (plugin.keyGesture.armed) return;
-  clearKeyGestureTimeout(plugin);
+  // clearKeyGestureTimeout(plugin);
   plugin.keyGesture.armed = true;
   plugin.keyGesture.done = false;
-  plugin.keyGesture.resetTimeout = setTimeout(
-    () => resetKeyGesture(plugin),
-    UI_CONSTANTS.GESTURE_TIMEOUT_MS
-  );
+  // plugin.keyGesture.resetTimeout = setTimeout(
+  //   () => resetKeyGesture(plugin),
+  //   UI_CONSTANTS.GESTURE_TIMEOUT_MS
+  // );
 }
 
 export function resetGestureState(plugin: EasytoggleSidebar): void {

@@ -103,12 +103,7 @@ export default class EasytoggleSidebar extends Plugin {
         (e: PointerEvent) => pointerUpHandler(this, e),
         true
       );
-      this.registerDomEvent(
-        doc,
-        'pointercancel',
-        () => resetGestureState(this),
-        true
-      );
+      this.registerDomEvent(doc, 'pointercancel', () => resetGestureState(this), true);
 
       // Block pointer events in capture phase while the gesture is armed,
       // so views like Canvas can't interpret Ctrl+drag as a marquee selection.
