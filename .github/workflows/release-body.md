@@ -1,1 +1,1 @@
-Total new version. Just press modifier(s), move the mouse to do operations... read quick help at start. Works on every devices and every views.
+fix: delete event when loosing focus
