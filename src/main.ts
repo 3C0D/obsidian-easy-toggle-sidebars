@@ -14,7 +14,8 @@ import {
   keyupHandler,
   pointerBlockHandler,
   pointerDownHandler,
-  pointerUpHandler
+  pointerUpHandler,
+  resetGestureState
 } from './keyGesture.ts';
 import { WelcomeModal } from './welcome.ts';
 
@@ -36,6 +37,15 @@ export default class EasytoggleSidebar extends Plugin {
   private onLayoutReady(): void {
     // Register on the main window's document.
     this.registerDomEvents(document);
+
+    // A modifier or pointer button can be released while Obsidian is not
+    // focused. Reset both states so returning to the window cannot continue
+    // an old gesture or leave a stale button state behind.
+    this.registerDomEvent(window, 'blur', () => resetGestureState(this));
+    this.registerDomEvent(window, 'focus', () => resetGestureState(this));
+    this.registerDomEvent(document, 'visibilitychange', () => {
+      if (document.hidden) resetGestureState(this);
+    });
 
     // Register on any already-open popout windows and on windows opened later,
     // so gestures and Toggle Pin work in secondary windows too. Leaves inside
@@ -63,11 +73,16 @@ export default class EasytoggleSidebar extends Plugin {
     const isMainWindow = doc === document;
 
     if (isMainWindow) {
-      this.registerDomEvent(doc, 'mousemove', (e: MouseEvent) =>
-        mousemoveHandler(this, e)
+      // Handle pointer movement directly instead of relying on compatibility
+      // mousemove events, which can be blocked while the gesture is armed.
+      this.registerDomEvent(
+        doc,
+        'pointermove',
+        (e: PointerEvent) => mousemoveHandler(this, e),
+        true
       );
       this.registerDomEvent(doc, 'click', autoHide.bind(this));
-      // keydown/keyup scoped to the main window, matching mousemove above:
+      // keydown/keyup scoped to the main window, matching pointer movement above:
       // this is where the swipe gesture is actually captured.
       this.registerDomEvent(doc, 'keydown', (e: KeyboardEvent) =>
         keydownHandler(this, e)
@@ -86,6 +101,12 @@ export default class EasytoggleSidebar extends Plugin {
         doc,
         'pointerup',
         (e: PointerEvent) => pointerUpHandler(this, e),
+        true
+      );
+      this.registerDomEvent(
+        doc,
+        'pointercancel',
+        () => resetGestureState(this),
         true
       );
 

@@ -1,33 +1,67 @@
 import type EasytoggleSidebar from './main.ts';
+import { UI_CONSTANTS } from './constants/index.ts';
 import { areModifiersExactMatch } from './utils/modifierUtils.ts';
 
 const MODIFIER_KEYS = new Set(['Control', 'Alt', 'Shift', 'Meta', 'AltGraph']);
+
+export function clearKeyGestureTimeout(plugin: EasytoggleSidebar): void {
+  if (plugin.keyGesture.resetTimeout !== null) {
+    clearTimeout(plugin.keyGesture.resetTimeout);
+    plugin.keyGesture.resetTimeout = null;
+  }
+}
+
+export function resetKeyGesture(plugin: EasytoggleSidebar): void {
+  clearKeyGestureTimeout(plugin);
+  plugin.keyGesture.armed = false;
+  plugin.keyGesture.isTracking = false;
+  plugin.keyGesture.done = false;
+}
+
+export function completeKeyGesture(plugin: EasytoggleSidebar): void {
+  clearKeyGestureTimeout(plugin);
+  plugin.keyGesture.done = true;
+  plugin.keyGesture.isTracking = false;
+}
+
+function armKeyGesture(plugin: EasytoggleSidebar): void {
+  if (plugin.keyGesture.armed) return;
+  clearKeyGestureTimeout(plugin);
+  plugin.keyGesture.armed = true;
+  plugin.keyGesture.done = false;
+  plugin.keyGesture.resetTimeout = setTimeout(
+    () => resetKeyGesture(plugin),
+    UI_CONSTANTS.GESTURE_TIMEOUT_MS
+  );
+}
+
+export function resetGestureState(plugin: EasytoggleSidebar): void {
+  resetKeyGesture(plugin);
+  plugin.mouse.isButtonDown = false;
+}
 
 /**
  * Arms the modifier+swipe gesture once the required modifier combination
  * (settings.trackpadModifiers, e.g. Ctrl, Alt, Shift, Meta, or any combo)
  * is fully held. Only arms the flag; the actual start point is set on the
- * first subsequent mousemove event (see mousemoveHandler), since
+ * first subsequent pointermove event (see mousemoveHandler), since
  * KeyboardEvent carries no cursor position to seed startX/startY from.
  */
 export function keydownHandler(plugin: EasytoggleSidebar, e: KeyboardEvent): void {
   const { keyGesture, settings } = plugin;
   if (!settings.useTrackpadSwipe) return;
-  if (!MODIFIER_KEYS.has(e.key)) return;
+  if (!MODIFIER_KEYS.has(e.key) || e.repeat) return;
   if (plugin.mouse.isButtonDown) return;
 
   if (areModifiersExactMatch(e, settings)) {
     if (!keyGesture.armed) {
-      keyGesture.armed = true;
-      keyGesture.done = false;
+      armKeyGesture(plugin);
     }
   } else if (keyGesture.armed) {
     // An extra modifier was added on top of an already-matching combination:
     // the key state no longer matches exactly, so disarm to avoid the next
     // mouse move wrongly triggering a gesture.
-    keyGesture.armed = false;
-    keyGesture.isTracking = false;
-    keyGesture.done = false;
+    resetKeyGesture(plugin);
   }
 }
 
@@ -37,12 +71,10 @@ export function keydownHandler(plugin: EasytoggleSidebar, e: KeyboardEvent): voi
  * mainly cleans up a gesture that never crossed the threshold.
  */
 export function keyupHandler(plugin: EasytoggleSidebar, e: KeyboardEvent): void {
-  const { keyGesture, settings } = plugin;
+  const { settings } = plugin;
   if (!MODIFIER_KEYS.has(e.key)) return;
   if (areModifiersExactMatch(e, settings)) return;
-  keyGesture.armed = false;
-  keyGesture.isTracking = false;
-  keyGesture.done = false;
+  resetKeyGesture(plugin);
 }
 
 /**
@@ -53,9 +85,7 @@ export function pointerDownHandler(plugin: EasytoggleSidebar, _e: PointerEvent):
   plugin.mouse.isButtonDown = true;
   // If the gesture was already armed (modifiers held before the click),
   // disarm it immediately so it can't trigger mid-drag.
-  plugin.keyGesture.armed = false;
-  plugin.keyGesture.isTracking = false;
-  plugin.keyGesture.done = false;
+  resetKeyGesture(plugin);
 }
 
 export function pointerUpHandler(plugin: EasytoggleSidebar, _e: PointerEvent): void {

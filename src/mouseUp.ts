@@ -8,14 +8,14 @@ export async function mouseupHandler(
   plugin: EasytoggleSidebar,
   app: App,
   evt: MouseEvent,
-  _isMainWindow: boolean
+  isMainWindow: boolean
 ): Promise<void> {
   if (evt.button !== 0) return;
   const target = evt.target as HTMLElement;
 
   // Single left click: reveal file in explorer (with modifiers held)
   if (evt.detail === 1) {
-    if (plugin.settings.reveal) {
+    if (isMainWindow && plugin.settings.reveal) {
       await handleRevealClick(app, evt, plugin.settings, target);
     }
     return;
